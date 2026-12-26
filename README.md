@@ -43,6 +43,6 @@ npm run dev
 | Minggu | Target | Status |
 | --- | --- | --- |
 | 1 | Setup proyek, desain database (`docs/ERD.md`, `docs/USE_CASE.md`), Express skeleton, response envelope, error handler, 8 migrasi, 8 model berelasi, dan seeder | ✅ Selesai |
-| 2 | Auth JWT + RBAC, keamanan, 6 modul CRUDS | 🚧 Berjalan |
-| 3 | API Gateway, Swagger, Postman, testing | ⏳ Belum |
+| 2 | Auth JWT + refresh rotation/revocation, RBAC, keamanan (helmet, cors, Joi, rate limit), dan 6 modul CRUDS (`books`, `authors`, `categories`, `loans`, `reviews`, `users`) + upload cover Supabase Storage | ✅ Selesai |
+| 3 | API Gateway, Swagger, Postman, testing | 🚧 Berjalan |
 | 4 | Web client, deployment (Vercel, VPS PM2 + Nginx, Tailscale), laporan | ⏳ Belum |
