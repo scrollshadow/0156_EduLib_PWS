@@ -1,5 +1,8 @@
 {
   "version": 2,
+  "framework": null,
+  "outputDirectory": "public",
+  "regions": ["dub1"],
   "functions": {
     "api/gateway.js": {
       "maxDuration": 30,
@@ -7,22 +10,10 @@
     }
   },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/gateway.js"
-    },
-    {
-      "source": "/api-docs",
-      "destination": "/api/gateway.js"
-    },
-    {
-      "source": "/api-docs/(.*)",
-      "destination": "/api/gateway.js"
-    },
-    {
-      "source": "/openapi.json",
-      "destination": "/api/gateway.js"
-    }
+    { "source": "/api/(.*)", "destination": "/api/gateway" },
+    { "source": "/api-docs", "destination": "/api/gateway" },
+    { "source": "/api-docs/(.*)", "destination": "/api/gateway" },
+    { "source": "/openapi.json", "destination": "/api/gateway" }
   ],
   "headers": [
     {
