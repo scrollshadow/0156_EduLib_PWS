@@ -59,8 +59,8 @@ class TooManyRequestsError extends AppError {
 }
 
 class ServiceUnavailableError extends AppError {
-  constructor(message = 'Layanan sedang tidak tersedia') {
-    super(message, 503);
+  constructor(message = 'Layanan sedang tidak tersedia', errors = null) {
+    super(message, 503, errors);
   }
 }
 

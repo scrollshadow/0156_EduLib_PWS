@@ -2,6 +2,8 @@
 
 const { Sequelize } = require('sequelize');
 const pg = require('pg');
+// Require pg-hstore eksplisit agar Node File Trace Vercel ikut menyertakannya di bundle serverless.
+require('pg-hstore');
 const dbConfig = require('../config/database');
 
 const env = process.env.NODE_ENV || 'development';

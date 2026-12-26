@@ -17,16 +17,23 @@ require('dotenv').config({ quiet: true });
  */
 function sanitizeUrl(rawUrl) {
   if (!rawUrl) return '';
+  const cleaned = String(rawUrl).trim().replace(/^["']|["']$/g, '');
   try {
-    const url = new URL(rawUrl);
+    const url = new URL(cleaned);
     url.searchParams.delete('sslmode');
+    url.searchParams.delete('pgbouncer');
     return url.toString();
   } catch {
-    return rawUrl;
+    return cleaned;
   }
 }
 
-const rawUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+const rawUrl =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  process.env.POSTGRES_URL_NON_POOLING ||
+  '';
 if (rawUrl) {
   // sequelize-cli hanya menerima NAMA variabel env (use_env_variable), jadi URL yang sudah
   // dibersihkan disimpan ke variabel internal.
