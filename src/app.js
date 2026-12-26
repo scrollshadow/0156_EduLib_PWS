@@ -3,6 +3,8 @@
 const express = require('express');
 const env = require('./config/env');
 const routes = require('./routes');
+const notFound = require('./middlewares/notFound');
+const errorHandler = require('./middlewares/errorHandler');
 
 /**
  * Membuat instance Express untuk backend EduLib.
@@ -29,6 +31,10 @@ function createApp() {
   });
 
   app.use(env.apiPrefix, routes);
+
+  // Harus dipasang paling akhir: 404 untuk route tak dikenal, lalu global error handler.
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }
