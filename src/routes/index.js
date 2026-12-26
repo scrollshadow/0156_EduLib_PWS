@@ -6,6 +6,7 @@ const dbReady = require('../middlewares/dbReady');
 const { createAuthRouter } = require('./authRoutes');
 const authorRoutes = require('./authorRoutes');
 const categoryRoutes = require('./categoryRoutes');
+const bookRoutes = require('./bookRoutes');
 
 function createApiRouter(options = {}) {
   const router = Router();
@@ -33,6 +34,7 @@ function createApiRouter(options = {}) {
   router.use('/auth', createAuthRouter(options));
   router.use('/authors', authorRoutes);
   router.use('/categories', categoryRoutes);
+  router.use('/books', bookRoutes);
 
   return router;
 }
