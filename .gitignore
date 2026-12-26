@@ -1,10 +1,11 @@
 # Dependencies
 node_modules/
 
-# Environment (JANGAN commit kredensial)
+# Environment (JANGAN commit file env apa pun ke GitHub)
 .env
 .env.*
-!.env.example
+.env*
+*.env
 
 # Logs
 logs/
