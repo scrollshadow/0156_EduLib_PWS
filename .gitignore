@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment (JANGAN commit kredensial)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test & coverage
+coverage/
+.tmp/
+*.sqlite
+*.sqlite3
+
+# Uploads lokal (fallback tanpa Supabase Storage)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel
+.vercel
