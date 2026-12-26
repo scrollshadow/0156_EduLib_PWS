@@ -1,0 +1,72 @@
+flowchart LR
+    Pengunjung(["👤 Pengunjung (Guest)"])
+    Anggota(["👤 Anggota"])
+    Pengguna(["👤 Pengguna Terautentikasi"])
+
+    subgraph EduLib["Sistem EduLib — REST API Perpustakaan"]
+        subgraph AUTH["Autentikasi & Token"]
+            UC01(["UC-01 Registrasi Akun"])
+            UC02(["UC-02 Login"])
+            UC03(["UC-03 Refresh Token"])
+            UC04(["UC-04 Logout / Revoke Token"])
+            UC05(["UC-05 Lihat Profil (Me)"])
+        end
+        subgraph KATALOG["Katalog"]
+            UC06(["UC-06 Cari & Lihat Katalog Buku"])
+            UC07(["UC-07 Lihat Penulis & Kategori"])
+            UC08(["UC-08 Kelola Buku (CRUD)"])
+            UC09(["UC-09 Upload Cover Buku"])
+            UC10(["UC-10 Kelola Penulis (CRUD)"])
+            UC11(["UC-11 Kelola Kategori (CRUD)"])
+        end
+        subgraph SIRKULASI["Sirkulasi"]
+            UC12(["UC-12 Ajukan Peminjaman"])
+            UC13(["UC-13 Riwayat Pinjaman Sendiri"])
+            UC14(["UC-14 Kelola Peminjaman & Pengembalian"])
+            UC15(["UC-15 Hitung Denda Keterlambatan"])
+        end
+        subgraph ULASAN["Ulasan"]
+            UC16(["UC-16 Kelola Ulasan Sendiri"])
+            UC17(["UC-17 Lihat Ulasan & Rata-rata Rating"])
+            UC18(["UC-18 Moderasi Ulasan"])
+        end
+        subgraph USERS["Manajemen Pengguna"]
+            UC19(["UC-19 Kelola Anggota"])
+            UC20(["UC-20 Kelola Semua Pengguna & Peran"])
+        end
+    end
+
+    Pustakawan(["👤 Pustakawan"])
+    Admin(["👤 Admin"])
+
+    Pengunjung --- UC01
+    Pengunjung --- UC02
+    Pengunjung --- UC06
+    Pengunjung --- UC07
+    Pengunjung --- UC17
+
+    Pengguna --- UC02
+    Pengguna --- UC03
+    Pengguna --- UC04
+    Pengguna --- UC05
+
+    Anggota --- UC12
+    Anggota --- UC13
+    Anggota --- UC16
+    Anggota -. "generalisasi" .-> Pengguna
+
+    UC08 --- Pustakawan
+    UC09 --- Pustakawan
+    UC10 --- Pustakawan
+    UC11 --- Pustakawan
+    UC14 --- Pustakawan
+    UC18 --- Pustakawan
+    UC19 --- Pustakawan
+    UC20 --- Admin
+    Pustakawan -. "generalisasi" .-> Pengguna
+    Admin -. "generalisasi" .-> Pustakawan
+
+    UC12 -. "«include»" .-> UC06
+    UC14 -. "«include»" .-> UC15
+    UC09 -. "«extend»" .-> UC08
+    UC20 -. "«include»" .-> UC19
