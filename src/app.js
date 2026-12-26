@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -65,11 +66,14 @@ function createApp(options = {}) {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  app.get('/', (req, res) => {
+  // Web client ringan di folder public/ untuk demo end-to-end (login, katalog, pinjam, ulasan).
+  app.use(express.static(path.resolve(__dirname, '../public')));
+
+  app.get('/api', (req, res) => {
     res.status(200).json({
       success: true,
       message: `${env.appName} berjalan`,
-      data: { docs: '/api-docs', health: `${env.apiPrefix}/health` },
+      data: { docs: '/api-docs', health: `${env.apiPrefix}/health`, webClient: '/' },
     });
   });
 

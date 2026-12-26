@@ -1,0 +1,482 @@
+'use strict';
+
+const API_BASE = '/api/v1';
+
+const state = {
+  accessToken: sessionStorage.getItem('edulib_access_token') || '',
+  refreshToken: sessionStorage.getItem('edulib_refresh_token') || '',
+  user: JSON.parse(sessionStorage.getItem('edulib_user') || 'null'),
+  page: 1,
+  books: [],
+};
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(message, isError = false) {
+  const el = $('toast');
+  el.textContent = message;
+  el.className = `toast ${isError ? 'toast-err' : 'toast-ok'}`;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.add('hidden'), 4500);
+}
+
+function appendLog(method, url, status, gatewayHeader, message) {
+  const log = $('apiLog');
+  const line = document.createElement('div');
+  line.className = `log-line ${status >= 400 ? 'log-err' : 'log-ok'}`;
+  const time = new Date().toLocaleTimeString('id-ID');
+  line.textContent = `[${time}] ${method} ${url} -> ${status} (${gatewayHeader || 'direct'}) ${message || ''}`;
+  log.prepend(line);
+}
+
+function saveSession(user, tokens) {
+  state.user = user || null;
+  state.accessToken = tokens?.accessToken || '';
+  state.refreshToken = tokens?.refreshToken || '';
+
+  if (state.accessToken) {
+    sessionStorage.setItem('edulib_access_token', state.accessToken);
+    sessionStorage.setItem('edulib_refresh_token', state.refreshToken);
+    sessionStorage.setItem('edulib_user', JSON.stringify(state.user));
+  } else {
+    sessionStorage.removeItem('edulib_access_token');
+    sessionStorage.removeItem('edulib_refresh_token');
+    sessionStorage.removeItem('edulib_user');
+  }
+  renderUserChip();
+}
+
+function renderUserChip() {
+  const chip = $('userChip');
+  if (state.user) {
+    $('userChipText').textContent = `${state.user.name} (${state.user.role})`;
+    chip.classList.remove('hidden');
+  } else {
+    chip.classList.add('hidden');
+  }
+}
+
+async function apiFetch(path, { method = 'GET', body = null, auth = false, rawUrl = false } = {}) {
+  const url = rawUrl ? path : `${API_BASE}${path}`;
+  const headers = {};
+  if (body !== null) headers['Content-Type'] = 'application/json';
+  if (auth && state.accessToken) headers.Authorization = `Bearer ${state.accessToken}`;
+
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body !== null ? JSON.stringify(body) : undefined,
+  });
+
+  const payload = await res.json().catch(() => ({ success: false, message: 'Respons bukan JSON' }));
+  appendLog(method, url, res.status, res.headers.get('X-Gateway'), payload.message);
+
+  if (!res.ok) {
+    const err = new Error(payload.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.payload = payload;
+    throw err;
+  }
+  return payload;
+}
+
+async function checkHealth() {
+  const badge = $('healthBadge');
+  try {
+    const [health, gw] = await Promise.all([
+      apiFetch('/health'),
+      apiFetch('/api/gateway/status', { rawUrl: true }).catch(() => null),
+    ]);
+    const mode = gw?.data?.mode ? ` · Gateway (${gw.data.mode})` : '';
+    badge.textContent = `API Online (${health.data.environment})${mode}`;
+    badge.className = 'pill pill-ok';
+  } catch {
+    badge.textContent = 'API Tidak Terjangkau';
+    badge.className = 'pill pill-danger';
+  }
+}
+
+async function loadCategories() {
+  try {
+    const res = await apiFetch('/categories?limit=50');
+    const select = $('categoryFilter');
+    select.innerHTML = '<option value="">Semua Kategori</option>';
+    for (const cat of res.data) {
+      const opt = document.createElement('option');
+      opt.value = cat.slug;
+      opt.textContent = cat.name;
+      select.appendChild(opt);
+    }
+  } catch (err) {
+    showToast(`Gagal memuat kategori: ${err.message}`, true);
+  }
+}
+
+async function loadBooks(page = 1) {
+  state.page = page;
+  const params = new URLSearchParams({ page: String(page), limit: '6' });
+  const q = $('searchQuery').value.trim();
+  const cat = $('categoryFilter').value;
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if ($('availableOnly').checked) params.set('available', 'true');
+
+  try {
+    const res = await apiFetch(`/books?${params.toString()}`);
+    state.books = res.data;
+    renderBooks(res.data, res.meta);
+    populateReviewBookSelect(res.data);
+  } catch (err) {
+    $('booksGrid').innerHTML = `<div class="card">Gagal memuat katalog: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderBooks(books, meta) {
+  const grid = $('booksGrid');
+  if (!books.length) {
+    grid.innerHTML = '<div class="card">Tidak ada buku yang cocok dengan pencarian Anda.</div>';
+    $('booksPagination').innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = books
+    .map((book) => {
+      const cats = (book.categories || [])
+        .map((c) => `<span class="pill pill-info">${escapeHtml(c.name)}</span>`)
+        .join('');
+      const availClass = book.available_copies > 0 ? 'pill-ok' : 'pill-danger';
+      return `
+        <article class="card book-card">
+          <div>
+            <h3 class="book-title">${escapeHtml(book.title)}</h3>
+            <p class="book-meta">Penulis: <strong>${escapeHtml(book.author?.name || '-')}</strong></p>
+            <p class="book-meta">ISBN: ${escapeHtml(book.isbn)} · Tahun: ${escapeHtml(book.published_year || '-')}</p>
+            <p class="book-meta">Rak: ${escapeHtml(book.shelf_location || '-')}</p>
+            <div class="tag-row">
+              <span class="pill ${availClass}">Stok: ${book.available_copies}/${book.total_copies}</span>
+              ${cats}
+            </div>
+          </div>
+          <div class="tag-row">
+            <button class="btn btn-primary btn-xs" data-borrow="${book.id}" ${book.available_copies <= 0 ? 'disabled' : ''}>
+              Pinjam Buku
+            </button>
+            <button class="btn btn-outline btn-xs" data-summary="${book.id}">
+              Ringkasan Rating
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  const pag = $('booksPagination');
+  pag.innerHTML = `
+    <button class="btn btn-outline btn-xs" id="prevPage" ${meta.hasPrevPage ? '' : 'disabled'}>← Sebelumnya</button>
+    <span class="muted">Halaman ${meta.page} / ${Math.max(1, meta.totalPages)} (Total ${meta.total} buku)</span>
+    <button class="btn btn-outline btn-xs" id="nextPage" ${meta.hasNextPage ? '' : 'disabled'}>Berikutnya →</button>
+  `;
+  $('prevPage').onclick = () => loadBooks(meta.page - 1);
+  $('nextPage').onclick = () => loadBooks(meta.page + 1);
+}
+
+function populateReviewBookSelect(books) {
+  const sel = $('reviewBookSelect');
+  sel.innerHTML = books
+    .map((b) => `<option value="${b.id}">${escapeHtml(b.title)} (${escapeHtml(b.isbn)})</option>`)
+    .join('');
+}
+
+async function borrowBook(bookId) {
+  if (!state.accessToken) {
+    showToast('Silakan login terlebih dahulu di tab Login / Registrasi.', true);
+    switchTab('auth');
+    return;
+  }
+  try {
+    const res = await apiFetch('/loans', {
+      method: 'POST',
+      auth: true,
+      body: { book_id: Number(bookId), notes: 'Diajukan dari Portal Web EduLib' },
+    });
+    showToast(`Berhasil meminjam! Jatuh tempo: ${res.data.due_date}`);
+    loadBooks(state.page);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function showBookSummary(bookId) {
+  try {
+    const res = await apiFetch(`/reviews/books/${bookId}/summary`);
+    const s = res.data;
+    const avg = s.average_rating === null ? 'Belum ada ulasan' : `${s.average_rating} / 5 (${s.total_reviews} ulasan)`;
+    showToast(`Rating "${s.book.title}": ${avg}`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function loadLoans() {
+  const container = $('loansContainer');
+  if (!state.accessToken) {
+    container.innerHTML = '<div style="padding:16px">Silakan login untuk melihat daftar peminjaman.</div>';
+    return;
+  }
+  try {
+    const res = await apiFetch('/loans?limit=25', { auth: true });
+    if (!res.data.length) {
+      container.innerHTML = '<div style="padding:16px">Belum ada transaksi peminjaman.</div>';
+      return;
+    }
+    const isStaff = ['admin', 'pustakawan'].includes(state.user?.role);
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Peminjam</th>
+            <th>Buku</th>
+            <th>Pinjam / Jatuh Tempo</th>
+            <th>Status</th>
+            <th>Denda</th>
+            ${isStaff ? '<th>Aksi</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+          ${res.data
+            .map((loan) => {
+              const badge =
+                loan.status === 'dikembalikan'
+                  ? 'pill-ok'
+                  : loan.status === 'terlambat'
+                  ? 'pill-danger'
+                  : 'pill-warn';
+              return `
+                <tr>
+                  <td>#${loan.id}</td>
+                  <td>${escapeHtml(loan.user?.name || loan.user_id)}</td>
+                  <td>${escapeHtml(loan.book?.title || loan.book_id)}</td>
+                  <td>${escapeHtml(loan.loan_date)} → ${escapeHtml(loan.due_date)}</td>
+                  <td><span class="pill ${badge}">${escapeHtml(loan.status)}</span></td>
+                  <td>Rp${Number(loan.fine_amount || loan.estimated_fine || 0).toLocaleString('id-ID')}</td>
+                  ${
+                    isStaff
+                      ? `<td>${
+                          loan.status !== 'dikembalikan'
+                            ? `<button class="btn btn-primary btn-xs" data-return="${loan.id}">Kembalikan</button>`
+                            : '—'
+                        }</td>`
+                      : ''
+                  }
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    container.innerHTML = `<div style="padding:16px">Gagal memuat peminjaman: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function returnLoan(loanId) {
+  try {
+    const res = await apiFetch(`/loans/${loanId}/return`, {
+      method: 'PATCH',
+      auth: true,
+      body: { notes: 'Dikembalikan via Portal Web EduLib' },
+    });
+    const fine = res.data.fine.fine_amount;
+    showToast(`Pengembalian #${loanId} selesai. Denda: Rp${fine.toLocaleString('id-ID')}`);
+    loadLoans();
+    loadBooks(state.page);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function loadReviews() {
+  const container = $('reviewsList');
+  try {
+    const res = await apiFetch('/reviews?limit=15');
+    if (!res.data.length) {
+      container.innerHTML = '<p class="muted">Belum ada ulasan buku.</p>';
+      return;
+    }
+    container.innerHTML = res.data
+      .map(
+        (r) => `
+        <div class="review-item">
+          <strong>${escapeHtml(r.book?.title || `Buku #${r.book_id}`)}</strong>
+          <span class="pill pill-warn">★ ${r.rating}/5</span>
+          <p class="book-meta">oleh ${escapeHtml(r.user?.name || 'Anggota')}</p>
+          <p style="margin:6px 0 0">${escapeHtml(r.comment || '(Tanpa komentar)')}</p>
+        </div>
+      `
+      )
+      .join('');
+  } catch (err) {
+    container.innerHTML = `<p class="muted">Gagal memuat ulasan: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.panel').forEach((p) => {
+    p.classList.toggle('active', p.id === `tab-${tabName}`);
+  });
+  if (tabName === 'loans') loadLoans();
+  if (tabName === 'reviews') loadReviews();
+}
+
+function bindEvents() {
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  $('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadBooks(1);
+  });
+
+  $('booksGrid').addEventListener('click', (e) => {
+    const borrowId = e.target.dataset.borrow;
+    const summaryId = e.target.dataset.summary;
+    if (borrowId) borrowBook(borrowId);
+    if (summaryId) showBookSummary(summaryId);
+  });
+
+  $('loansContainer').addEventListener('click', (e) => {
+    const returnId = e.target.dataset.return;
+    if (returnId) returnLoan(returnId);
+  });
+
+  $('btnReloadLoans').addEventListener('click', loadLoans);
+  $('btnReloadReviews').addEventListener('click', loadReviews);
+  $('btnClearLog').addEventListener('click', () => {
+    $('apiLog').innerHTML = '';
+  });
+
+  const DEMO_ACCOUNTS = {
+    admin: ['admin@edulib.ac.id', 'Admin123!'],
+    pustakawan: ['pustakawan@edulib.ac.id', 'Pustakawan123!'],
+    anggota: ['anggota@edulib.ac.id', 'Anggota123!'],
+  };
+
+  document.querySelectorAll('[data-demo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [email, password] = DEMO_ACCOUNTS[btn.dataset.demo];
+      $('loginEmail').value = email;
+      $('loginPassword').value = password;
+    });
+  });
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: { email: $('loginEmail').value, password: $('loginPassword').value },
+      });
+      saveSession(res.data.user, res.data.tokens);
+      showToast(`Selamat datang, ${res.data.user.name} (${res.data.user.role})!`);
+      switchTab('catalog');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiFetch('/auth/register', {
+        method: 'POST',
+        body: {
+          name: $('regName').value,
+          email: $('regEmail').value,
+          password: $('regPassword').value,
+        },
+      });
+      saveSession(res.data.user, res.data.tokens);
+      showToast('Registrasi berhasil! Anda otomatis masuk sebagai anggota.');
+      $('registerForm').reset();
+      switchTab('catalog');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('reviewForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.accessToken) {
+      showToast('Login terlebih dahulu untuk menulis ulasan.', true);
+      switchTab('auth');
+      return;
+    }
+    try {
+      const res = await apiFetch('/reviews', {
+        method: 'POST',
+        auth: true,
+        body: {
+          book_id: Number($('reviewBookSelect').value),
+          rating: Number($('reviewRating').value),
+          comment: $('reviewComment').value,
+        },
+      });
+      showToast(`Ulasan terkirim! Rata-rata rating buku kini: ${res.data.rating_summary.average_rating}/5`);
+      $('reviewComment').value = '';
+      loadReviews();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('btnRefreshToken').addEventListener('click', async () => {
+    try {
+      const res = await apiFetch('/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: state.refreshToken },
+      });
+      saveSession(res.data.user, res.data.tokens);
+      showToast('Access & Refresh token berhasil dirotasi!');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $('btnLogout').addEventListener('click', async () => {
+    try {
+      if (state.refreshToken) {
+        await apiFetch('/auth/logout', {
+          method: 'POST',
+          body: { refreshToken: state.refreshToken },
+        });
+      }
+    } catch {
+      // tetap bersihkan sesi lokal
+    } finally {
+      saveSession(null, null);
+      showToast('Logout berhasil, refresh token telah dicabut.');
+      switchTab('catalog');
+    }
+  });
+}
+
+(async function init() {
+  renderUserChip();
+  bindEvents();
+  await checkHealth();
+  await Promise.all([loadCategories(), loadBooks(1), loadReviews()]);
+})();
