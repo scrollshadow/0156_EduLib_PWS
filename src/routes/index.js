@@ -4,6 +4,7 @@ const { Router } = require('express');
 const env = require('../config/env');
 const dbReady = require('../middlewares/dbReady');
 const { createAuthRouter } = require('./authRoutes');
+const authorRoutes = require('./authorRoutes');
 
 function createApiRouter(options = {}) {
   const router = Router();
@@ -29,6 +30,7 @@ function createApiRouter(options = {}) {
   router.use(dbReady);
 
   router.use('/auth', createAuthRouter(options));
+  router.use('/authors', authorRoutes);
 
   return router;
 }
