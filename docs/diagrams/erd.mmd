@@ -1,0 +1,86 @@
+erDiagram
+    USERS ||--o{ REFRESH_TOKENS : "memiliki"
+    USERS ||--o{ LOANS : "meminjam"
+    USERS ||--o{ REVIEWS : "menulis"
+    AUTHORS ||--o{ BOOKS : "menulis"
+    BOOKS ||--o{ BOOK_CATEGORIES : "dikelompokkan"
+    CATEGORIES ||--o{ BOOK_CATEGORIES : "mengelompokkan"
+    BOOKS ||--o{ LOANS : "dipinjam dalam"
+    BOOKS ||--o{ REVIEWS : "diulas dalam"
+
+    USERS {
+        int id PK
+        varchar name
+        varchar email UK
+        varchar password_hash
+        enum role "admin | pustakawan | anggota"
+        varchar member_code UK
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    REFRESH_TOKENS {
+        int id PK
+        int user_id FK
+        varchar token UK "SHA-256 hash"
+        timestamptz expires_at
+        boolean is_revoked
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    AUTHORS {
+        int id PK
+        varchar name
+        text biography
+        varchar nationality
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    CATEGORIES {
+        int id PK
+        varchar name UK
+        varchar slug UK
+        text description
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    BOOKS {
+        int id PK
+        varchar isbn UK
+        varchar title
+        int author_id FK
+        varchar publisher
+        int published_year
+        int total_copies
+        int available_copies
+        varchar shelf_location
+        varchar cover_url
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    BOOK_CATEGORIES {
+        int book_id PK, FK
+        int category_id PK, FK
+    }
+    LOANS {
+        int id PK
+        int user_id FK
+        int book_id FK
+        date loan_date
+        date due_date
+        date return_date
+        enum status "dipinjam | dikembalikan | terlambat"
+        int fine_amount
+        text notes
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    REVIEWS {
+        int id PK
+        int user_id FK
+        int book_id FK
+        smallint rating "1 - 5"
+        text comment
+        timestamptz created_at
+        timestamptz updated_at
+    }
