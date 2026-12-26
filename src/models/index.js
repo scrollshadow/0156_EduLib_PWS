@@ -28,7 +28,16 @@ if (config.use_env_variable) {
  * Model didaftarkan secara eksplisit (bukan fs.readdirSync) supaya
  * tracer file Vercel dapat mendeteksi seluruh file model ketika bundling.
  */
-const modelDefiners = [];
+const modelDefiners = [
+  require('./User'),
+  require('./RefreshToken'),
+  require('./Author'),
+  require('./Category'),
+  require('./Book'),
+  require('./BookCategory'),
+  require('./Loan'),
+  require('./Review'),
+];
 
 const db = {};
 modelDefiners.forEach((define) => {
