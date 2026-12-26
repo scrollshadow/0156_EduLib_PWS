@@ -6,6 +6,7 @@ const authenticate = require('../middlewares/authenticate');
 const authorize = require('../middlewares/authorize');
 const { ROLES } = require('../middlewares/authorize');
 const validate = require('../middlewares/validate');
+const uploadCover = require('../middlewares/uploadCover');
 const { idParamSchema } = require('../validators/commonValidator');
 const {
   listBooksQuerySchema,
@@ -32,6 +33,15 @@ router.put(
   authorize(ROLES.ADMIN, ROLES.PUSTAKAWAN),
   validate({ params: idParamSchema, body: updateBookSchema }),
   bookController.update
+);
+
+router.post(
+  '/:id/cover',
+  authenticate,
+  authorize(ROLES.ADMIN, ROLES.PUSTAKAWAN),
+  validate({ params: idParamSchema }),
+  uploadCover,
+  bookController.uploadCover
 );
 
 router.delete(

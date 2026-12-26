@@ -44,4 +44,12 @@ async function remove(req, res) {
   });
 }
 
-module.exports = { list, detail, create, update, remove };
+async function uploadCover(req, res) {
+  const result = await bookService.uploadBookCover(req.params.id, req.file);
+  return success(res, {
+    message: 'Cover buku berhasil diunggah',
+    data: result,
+  });
+}
+
+module.exports = { list, detail, create, update, remove, uploadCover };

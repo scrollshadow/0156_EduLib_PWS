@@ -4,6 +4,7 @@ const db = require('../models');
 const bookRepository = require('../repositories/bookRepository');
 const authorRepository = require('../repositories/authorRepository');
 const categoryRepository = require('../repositories/categoryRepository');
+const storage = require('../config/storage');
 const { parsePagination } = require('../utils/pagination');
 const { paginationMeta } = require('../utils/response');
 const { BadRequestError, ConflictError, NotFoundError } = require('../utils/AppError');
@@ -142,10 +143,37 @@ async function deleteBook(id) {
   return { deleted_id: Number(id) };
 }
 
+async function uploadBookCover(id, file) {
+  const existing = await bookRepository.findByIdRaw(id);
+  if (!existing) {
+    throw new NotFoundError(`Buku dengan ID ${id} tidak ditemukan`);
+  }
+
+  if (!file || !file.buffer) {
+    throw new BadRequestError('File cover wajib diunggah pada field "cover"');
+  }
+
+  const uploaded = await storage.uploadBookCover({
+    bookId: existing.id,
+    buffer: file.buffer,
+    mimetype: file.mimetype,
+  });
+
+  const updated = await bookRepository.updateById(existing.id, {
+    cover_url: uploaded.publicUrl,
+  });
+
+  return {
+    book: updated,
+    upload: uploaded,
+  };
+}
+
 module.exports = {
   listBooks,
   getBookById,
   createBook,
   updateBook,
   deleteBook,
+  uploadBookCover,
 };
