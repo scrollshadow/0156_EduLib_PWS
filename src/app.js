@@ -6,6 +6,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 const env = require('./config/env');
 const { createApiRouter } = require('./routes');
+const { createSwaggerRouter } = require('./config/swagger');
 const { createGeneralLimiter, generalLimiter } = require('./middlewares/rateLimiter');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
@@ -71,6 +72,9 @@ function createApp(options = {}) {
       data: { docs: '/api-docs', health: `${env.apiPrefix}/health` },
     });
   });
+
+  // Dokumentasi Swagger / OpenAPI dipasang sebelum API & DB middleware agar selalu dapat diakses.
+  app.use(createSwaggerRouter());
 
   const apiLimiter = options.generalRateLimit
     ? createGeneralLimiter(options.generalRateLimit)
