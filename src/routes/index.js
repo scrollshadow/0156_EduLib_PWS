@@ -2,6 +2,8 @@
 
 const { Router } = require('express');
 const env = require('../config/env');
+const dbReady = require('../middlewares/dbReady');
+const authRoutes = require('./authRoutes');
 
 const router = Router();
 
@@ -21,5 +23,10 @@ router.get('/health', (req, res) => {
     },
   });
 });
+
+// Semua route bisnis di bawah membutuhkan koneksi database aktif.
+router.use(dbReady);
+
+router.use('/auth', authRoutes);
 
 module.exports = router;
