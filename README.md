@@ -14,7 +14,7 @@
 | **RESTful API & Arsitektur** | 40% | Layered Architecture (`config`, `models`, `migrations`, `seeders`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `utils`), 8 tabel berelasi (1:N & M:N), 6 modul CRUDS lengkap + pagination + multi-field search, transaksi DB stok & denda, response envelope `{ success, message, data, meta }`, HTTP status code tepat (`200/201/400/401/403/404/409/429/500/503`). |
 | **CPMK 4 — Keamanan & Gateway** | 30% | `bcrypt` password hashing, JWT Access + Refresh Token (hash SHA-256 di DB, rotasi, reuse detection, logout revocation), RBAC (`admin`, `pustakawan`, `anggota`), `helmet`, `cors`, validasi `Joi`, `express-rate-limit` terpisah (umum, auth, gateway), serta **API Gateway** (`api/gateway.js` + `src/middlewares/gatewayGuard.js` + `vercel.json`) dengan validasi ketat `Authorization: Bearer <JWT>` dan dukungan reverse proxy HTTP (`http-proxy-middleware`). |
 | **CPMK 5 — Testing & Deployment** | 30% | Swagger / OpenAPI 3.0.3 (`/api-docs`, `/openapi.json`, 41 operasi), Postman Collection (`docs/postman_collection.json`, 48 request), 5 suite / 47 Jest + Supertest test lulus (**84.73% Statements, 86.65% Lines, 88.63% Functions**), `docs/TEST_REPORT.md`, `vercel.json`, `deploy/ecosystem.config.js` (PM2), `deploy/nginx.conf` (Nginx), dan web client demo (`public/`). |
-| **Bukti UCP 2 & Dokumen** | Wajib | [`docs/ERD.md`](docs/ERD.md) (+ PNG/SVG), [`docs/USE_CASE.md`](docs/USE_CASE.md) (+ PNG/SVG), [`docs/DEPLOYMENT_AND_TAILSCALE.md`](docs/DEPLOYMENT_AND_TAILSCALE.md), [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md), dan 32 commit bertahap ber-Conventional Commits. |
+| **Bukti UCP 2 & Dokumen** | Wajib | [`docs/SRS.md`](docs/SRS.md), [`docs/ERD.md`](docs/ERD.md) (+ PNG/SVG), [`docs/USE_CASE.md`](docs/USE_CASE.md) (+ PNG/SVG), [`docs/DEPLOYMENT_AND_TAILSCALE.md`](docs/DEPLOYMENT_AND_TAILSCALE.md), [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md), dan commit bertahap ber-Conventional Commits. |
 
 ---
 
@@ -42,6 +42,7 @@
 │   ├── unit/                  # Unit test JWT, fineCalculator, services, gatewayGuard
 │   └── integration/           # Integration test Auth/RBAC/Revocation/RateLimit/Gateway & 6 modul CRUDS
 ├── docs/
+│   ├── SRS.md                 # Software Requirements Specification (IEEE 830 / ISO 29148)
 │   ├── ERD.md                 # ERD Mermaid + kamus data (+ docs/diagrams/erd.png & erd.svg)
 │   ├── USE_CASE.md            # Use Case Mermaid + skenario 3 aktor (+ docs/diagrams/use_case.png & use_case.svg)
 │   ├── openapi.json           # Spesifikasi OpenAPI 3.0.3 lengkap (41 operasi)
