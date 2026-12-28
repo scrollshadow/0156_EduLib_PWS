@@ -1,24 +1,13 @@
 # EduLib — Sistem Informasi & REST API Perpustakaan Pendidikan
 
 > **Final Project Pengembangan Web Service (PWS)**  
-> **NIM (4 Digit Belakang)**: `0156` · **GitHub**: [`scrollshadow/0156_EduLib_PWS`](https://github.com/scrollshadow/0156_EduLib_PWS)
+> **NIM (4 Digit Belakang)**: `0156` · **GitHub**: [`scrollshadow/0156_EduLib_PWS`](https://github.com/scrollshadow/0156_EduLib_PWS) · **Live**: <https://0156-edu-lib-pws.vercel.app>
 
-**EduLib** adalah layanan REST API manajemen data perpustakaan pendidikan (sekolah/kampus) yang dibangun dengan **Node.js, Express.js 5, Sequelize ORM, dan PostgreSQL (Supabase)** menggunakan **Layered Architecture** ketat, dilengkapi **JWT Access + Refresh Token Rotation/Revocation**, **RBAC 3 peran**, **API Gateway & Rate Limiting**, **Upload Cover ke Supabase Storage**, **Swagger UI (`/api-docs`)**, **Postman Collection**, **47 Automated Tests (Jest + Supertest)**, **Web Client ringan**, serta siap deployment **Vercel + Supabase** dan **VPS (PM2 + Nginx + Tailscale)**.
-
----
-
-## 1. Pemetaan Kriteria Rubrik OBE
-
-| Komponen Rubrik | Bobot | Implementasi di EduLib |
-| --- | :---: | --- |
-| **RESTful API & Arsitektur** | 40% | Layered Architecture (`config`, `models`, `migrations`, `seeders`, `repositories`, `services`, `controllers`, `routes`, `middlewares`, `validators`, `utils`), 8 tabel berelasi (1:N & M:N), 6 modul CRUDS lengkap + pagination + multi-field search, transaksi DB stok & denda, response envelope `{ success, message, data, meta }`, HTTP status code tepat (`200/201/400/401/403/404/409/429/500/503`). |
-| **CPMK 4 — Keamanan & Gateway** | 30% | `bcrypt` password hashing, JWT Access + Refresh Token (hash SHA-256 di DB, rotasi, reuse detection, logout revocation), RBAC (`admin`, `pustakawan`, `anggota`), `helmet`, `cors`, validasi `Joi`, `express-rate-limit` terpisah (umum, auth, gateway), serta **API Gateway** (`api/gateway.js` + `src/middlewares/gatewayGuard.js` + `vercel.json`) dengan validasi ketat `Authorization: Bearer <JWT>` dan dukungan reverse proxy HTTP (`http-proxy-middleware`). |
-| **CPMK 5 — Testing & Deployment** | 30% | Swagger / OpenAPI 3.0.3 (`/api-docs`, `/openapi.json`, 41 operasi), Postman Collection (`docs/postman_collection.json`, 48 request), 5 suite / 47 Jest + Supertest test lulus (**84.73% Statements, 86.65% Lines, 88.63% Functions**), `docs/TEST_REPORT.md`, `vercel.json`, `deploy/ecosystem.config.js` (PM2), `deploy/nginx.conf` (Nginx), dan web client demo (`public/`). |
-| **Bukti UCP 2 & Dokumen** | Wajib | [`docs/SRS.md`](docs/SRS.md), [`docs/ERD.md`](docs/ERD.md) (+ PNG/SVG), [`docs/USE_CASE.md`](docs/USE_CASE.md) (+ PNG/SVG), [`docs/DEPLOYMENT_AND_TAILSCALE.md`](docs/DEPLOYMENT_AND_TAILSCALE.md), [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md), dan commit bertahap ber-Conventional Commits. |
+**EduLib** adalah layanan REST API manajemen data perpustakaan pendidikan (sekolah/kampus) yang dibangun dengan **Node.js, Express.js 5, Sequelize ORM, dan PostgreSQL (Supabase)** menggunakan **Layered Architecture** ketat, dilengkapi **JWT Access + Refresh Token Rotation/Revocation**, **RBAC 3 peran**, **API Gateway & Rate Limiting**, **Upload Cover ke Supabase Storage**, **Chatbot AI EduBot**, **Swagger UI (`/api-docs`)**, **Postman Collection**, **55 Automated Tests (Jest + Supertest)**, **Web Client ringan**, serta siap deployment **Vercel + Supabase** dan **VPS (PM2 + Nginx + Tailscale)**.
 
 ---
 
-## 2. Arsitektur & Struktur Folder
+## 1. Arsitektur & Struktur Folder
 
 ```text
 0156_EduLib_PWS/
@@ -45,8 +34,8 @@
 │   ├── SRS.md                 # Software Requirements Specification (IEEE 830 / ISO 29148)
 │   ├── ERD.md                 # ERD Mermaid + kamus data (+ docs/diagrams/erd.png & erd.svg)
 │   ├── USE_CASE.md            # Use Case Mermaid + skenario 3 aktor (+ docs/diagrams/use_case.png & use_case.svg)
-│   ├── openapi.json           # Spesifikasi OpenAPI 3.0.3 lengkap (41 operasi)
-│   ├── postman_collection.json# Postman Collection v2.1 (48 request + test scripts)
+│   ├── openapi.json           # Spesifikasi OpenAPI 3.0.3 lengkap (43 operasi)
+│   ├── postman_collection.json# Postman Collection v2.1 (50 request + test scripts)
 │   ├── TEST_REPORT.md         # Hasil uji Jest/Supertest, coverage & analisis skenario error
 │   └── DEPLOYMENT_AND_TAILSCALE.md # Panduan Supabase, Vercel, VPS (PM2+Nginx), Tailscale & Demo
 ├── deploy/
@@ -61,7 +50,7 @@
 
 ---
 
-## 3. Ringkasan Endpoint API (`/api/v1`)
+## 2. Ringkasan Endpoint API (`/api/v1`)
 
 | Modul | Endpoint Utama | Hak Akses |
 | --- | --- | --- |
@@ -78,7 +67,7 @@
 
 ---
 
-## 4. Menjalankan di Lokal
+## 3. Menjalankan di Lokal
 
 ```bash
 # 1. Instal dependensi
@@ -112,7 +101,7 @@ Setelah berjalan, buka:
 
 ---
 
-## 5. Pengujian melalui Swagger UI & Postman
+## 4. Pengujian melalui Swagger UI & Postman
 
 1. Buka `/api-docs`, jalankan `POST /auth/login` dengan akun demo di atas, lalu salin nilai `data.tokens.accessToken`.
 2. Klik **Authorize** di kanan atas, tempelkan nilai token **tanpa awalan `Bearer `**, klik **Authorize** → **Close**.
@@ -121,10 +110,10 @@ Setelah berjalan, buka:
 
 ---
 
-## 6. Menjalankan Pengujian Otomatis (Jest + Supertest)
+## 5. Menjalankan Pengujian Otomatis (Jest + Supertest)
 
 ```bash
-npm test              # jalankan 5 suite (47 unit + integration tests)
+npm test              # jalankan 6 suite (55 unit + integration tests)
 npm run test:coverage # jalankan tes beserta laporan coverage lengkap
 ```
 
@@ -132,13 +121,13 @@ Ringkasan lengkap hasil tes & analisis skenario error tersedia di [`docs/TEST_RE
 
 ---
 
-## 7. Deployment (Vercel + Supabase & VPS PM2 + Nginx + Tailscale)
+## 6. Deployment (Vercel + Supabase & VPS PM2 + Nginx + Tailscale)
 
 Panduan lengkap langkah demi langkah, pengaturan environment variables, konfigurasi jaringan privat Tailscale, panduan demo presentasi 15–30 menit, serta tabel troubleshooting tersedia di [`docs/DEPLOYMENT_AND_TAILSCALE.md`](docs/DEPLOYMENT_AND_TAILSCALE.md).
 
 ---
 
-## 8. Log Progress Mingguan
+## 7. Log Progress Mingguan
 
 | Minggu | Target & Capaian | Status |
 | --- | --- | :---: |
