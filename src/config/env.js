@@ -72,6 +72,8 @@ const env = {
     max: toInt(process.env.RATE_LIMIT_MAX, 300),
     authWindowMs: toInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
     authMax: toInt(process.env.AUTH_RATE_LIMIT_MAX, 10),
+    chatWindowMs: toInt(process.env.CHAT_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
+    chatMax: toInt(process.env.CHAT_RATE_LIMIT_MAX, 30),
   },
 
   gateway: {
@@ -94,6 +96,15 @@ const env = {
     durationDays: toInt(process.env.LOAN_DURATION_DAYS, 7),
     finePerDay: toInt(process.env.LOAN_FINE_PER_DAY, 1000),
     maxActive: toInt(process.env.LOAN_MAX_ACTIVE, 3),
+  },
+
+  ai: {
+    geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+    geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
+    openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    openaiBaseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    timeoutMs: toInt(process.env.AI_TIMEOUT_MS, 15000),
   },
 };
 

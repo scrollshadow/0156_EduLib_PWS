@@ -36,13 +36,24 @@ function createAuthLimiter(overrides = {}) {
   });
 }
 
+function createChatLimiter(overrides = {}) {
+  return createRateLimiter({
+    windowMs: overrides.windowMs ?? env.rateLimit.chatWindowMs,
+    max: overrides.max ?? env.rateLimit.chatMax,
+    message: 'Batas permintaan chatbot AI tercapai. Silakan coba lagi beberapa saat lagi',
+  });
+}
+
 const generalLimiter = createGeneralLimiter();
 const authLimiter = createAuthLimiter();
+const chatLimiter = createChatLimiter();
 
 module.exports = {
   createRateLimiter,
   createGeneralLimiter,
   createAuthLimiter,
+  createChatLimiter,
   generalLimiter,
   authLimiter,
+  chatLimiter,
 };

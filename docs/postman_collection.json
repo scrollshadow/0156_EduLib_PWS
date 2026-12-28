@@ -1329,6 +1329,66 @@
           ]
         }
       ]
+    },
+    {
+      "name": "10. AI Book Assistant (EduBot)",
+      "item": [
+        {
+          "name": "Cek Status EduBot & Statistik Katalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/chat/status",
+            "description": "Memeriksa mode AI aktif (gemini/openai/smart-local) dan jumlah buku di database."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Minta Rekomendasi Buku ke AI Chatbot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Rekomendasi buku belajar database dan SQL yang tersedia untuk dipinjam\",\n  \"available_only\": true,\n  \"limit\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chatbot AI membaca database buku live dan menyarankan buku sesuai permintaan."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has recommended_books array', () => pm.expect(pm.response.json().data.recommended_books).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

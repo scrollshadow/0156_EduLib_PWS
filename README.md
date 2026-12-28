@@ -73,6 +73,7 @@
 | **Loans** | `GET /loans`, `GET /loans/:id`, `POST /loans`, `PUT /loans/:id`, `PATCH /loans/:id/return`, `DELETE /loans/:id` | Login (isolasi Anggota); Return/Update Staff; Delete Admin |
 | **Reviews** | `GET /reviews`, `GET /reviews/books/:bookId/summary`, `GET /reviews/:id`, `POST/PUT/DELETE /reviews[/:id]` | GET Publik; Create/Update Pemilik; Moderasi Staff |
 | **Users** | `GET /users`, `GET /users/:id`, `POST/PUT /users[/:id]`, `DELETE /users/:id` | Admin (semua) & Pustakawan (khusus anggota); Delete Admin |
+| **Chatbot AI (EduBot)** | `GET /chat/status`, `POST /chat` (rekomendasi buku berbasis database live + opsional Gemini/OpenAI) | Publik (dengan rate limit khusus) |
 
 ---
 

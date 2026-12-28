@@ -32,6 +32,7 @@
   <main class="container main-content">
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="catalog">Katalog Buku</button>
+      <button class="tab" data-tab="chat">✨ Tanya AI (EduBot)</button>
       <button class="tab" data-tab="loans">Peminjaman</button>
       <button class="tab" data-tab="reviews">Ulasan Buku</button>
       <button class="tab" data-tab="auth">Login / Registrasi</button>
@@ -55,6 +56,43 @@
 
       <div id="booksGrid" class="cards-grid"></div>
       <div id="booksPagination" class="pagination"></div>
+    </section>
+
+    <!-- TAB AI CHATBOT: EDUBOT -->
+    <section id="tab-chat" class="panel">
+      <div class="card chat-shell">
+        <div class="panel-header chat-header">
+          <div>
+            <h2>Asisten Pustakawan AI — EduBot</h2>
+            <p class="muted" style="margin-bottom:0">
+              Terhubung langsung ke database buku EduLib untuk merekomendasikan bacaan sesuai kebutuhan Anda.
+            </p>
+          </div>
+          <div class="chat-controls">
+            <span id="chatModeBadge" class="pill pill-info">Menghubungkan...</span>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chatAvailableOnly" />
+              Hanya tersedia
+            </label>
+            <button id="btnResetChat" type="button" class="btn btn-xs btn-outline">Reset Chat</button>
+          </div>
+        </div>
+
+        <div id="chatSuggestions" class="chat-suggestions"></div>
+
+        <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+        <form id="chatForm" class="chat-form">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Tanyakan saran buku... mis. 'Rekomendasi buku belajar SQL dan database untuk pemula'"
+            maxlength="600"
+            required
+          />
+          <button id="btnSendChat" type="submit" class="btn btn-primary">Kirim</button>
+        </form>
+      </div>
     </section>
 
     <!-- TAB 2: PEMINJAMAN -->

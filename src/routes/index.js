@@ -10,6 +10,7 @@ const bookRoutes = require('./bookRoutes');
 const loanRoutes = require('./loanRoutes');
 const reviewRoutes = require('./reviewRoutes');
 const userRoutes = require('./userRoutes');
+const { createChatRouter } = require('./chatRoutes');
 
 function createApiRouter(options = {}) {
   const router = Router();
@@ -41,6 +42,7 @@ function createApiRouter(options = {}) {
   router.use('/loans', loanRoutes);
   router.use('/reviews', reviewRoutes);
   router.use('/users', userRoutes);
+  router.use('/chat', createChatRouter(options));
 
   return router;
 }

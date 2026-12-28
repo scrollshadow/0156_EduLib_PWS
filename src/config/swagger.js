@@ -42,6 +42,7 @@ const baseDefinition = {
     { name: 'Loans', description: 'CRUDS peminjaman, transaksi stok atomik, pengembalian, dan denda otomatis' },
     { name: 'Reviews', description: 'CRUDS ulasan buku dan agregasi rata-rata rating' },
     { name: 'Users', description: 'CRUDS manajemen pengguna & peran (Admin / Pustakawan)' },
+    { name: 'Chatbot AI', description: 'Asisten AI EduBot terhubung langsung ke database buku untuk rekomendasi personal' },
   ],
   components: {
     securitySchemes: {

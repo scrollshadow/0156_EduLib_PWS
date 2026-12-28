@@ -8,6 +8,8 @@ const state = {
   user: JSON.parse(sessionStorage.getItem('edulib_user') || 'null'),
   page: 1,
   books: [],
+  chatHistory: [],
+  chatInitialized: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -339,6 +341,161 @@ function switchTab(tabName) {
   });
   if (tabName === 'loans') loadLoans();
   if (tabName === 'reviews') loadReviews();
+  if (tabName === 'chat' && !state.chatInitialized) loadChatStatus();
+}
+
+function formatBotText(text) {
+  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function appendChatMessage(role, content, { books = [], metaLabel = '' } = {}) {
+  const box = $('chatMessages');
+  const wrap = document.createElement('div');
+  wrap.className = `chat-msg ${role}`;
+
+  const label = role === 'user' ? 'Anda' : metaLabel || 'EduBot AI';
+  let html = `<div class="chat-meta">${escapeHtml(label)}</div>`;
+  html += `<div class="chat-bubble">${role === 'assistant' ? formatBotText(content) : escapeHtml(content)}</div>`;
+
+  if (role === 'assistant' && books.length > 0) {
+    html += `<div class="chat-recs">${books
+      .map((b) => {
+        const cats = (b.categories || [])
+          .map((c) => `<span class="pill pill-info">${escapeHtml(c.name)}</span>`)
+          .join('');
+        const stockClass = b.available_copies > 0 ? 'pill-ok' : 'pill-danger';
+        const rating = b.average_rating !== null ? `★ ${b.average_rating}/5` : 'Baru';
+        return `
+          <div class="chat-book-card">
+            <div>
+              <h4>${escapeHtml(b.title)}</h4>
+              <p class="book-meta">${escapeHtml(b.author?.name || '-')} · ${escapeHtml(b.published_year || '-')}</p>
+              <p class="book-meta">Rak: ${escapeHtml(b.shelf_location || '-')} · ${rating}</p>
+              <div class="tag-row">
+                <span class="pill ${stockClass}">Stok: ${b.available_copies}/${b.total_copies}</span>
+                ${cats}
+              </div>
+            </div>
+            <div class="tag-row">
+              <button type="button" class="btn btn-primary btn-xs" data-chat-borrow="${b.id}" ${b.available_copies <= 0 ? 'disabled' : ''}>
+                Pinjam Buku
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('')}</div>`;
+  }
+
+  wrap.innerHTML = html;
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+  return wrap;
+}
+
+function resetChat() {
+  state.chatHistory = [];
+  $('chatMessages').innerHTML = '';
+  appendChatMessage(
+    'assistant',
+    'Halo! Saya **EduBot**, asisten pustakawan AI EduLib. Ceritakan topik, mata kuliah, atau jenis buku yang sedang Anda cari — saya akan langsung mengecek database katalog dan menyarankan buku terbaik untuk Anda!'
+  );
+}
+
+async function loadChatStatus() {
+  const badge = $('chatModeBadge');
+  try {
+    const res = await apiFetch('/chat/status');
+    const info = res.data;
+    const modeLabel =
+      info.mode === 'gemini'
+        ? `AI Gemini (${info.catalog_stats.total_books} buku)`
+        : info.mode === 'openai'
+        ? `AI OpenAI (${info.catalog_stats.total_books} buku)`
+        : `Smart Katalog AI (${info.catalog_stats.total_books} buku)`;
+    badge.textContent = modeLabel;
+    badge.className = 'pill pill-ok';
+
+    const sugBox = $('chatSuggestions');
+    sugBox.innerHTML = (info.suggestions || [])
+      .map(
+        (text) =>
+          `<button type="button" class="suggestion-chip" data-suggestion="${escapeHtml(text)}">${escapeHtml(text)}</button>`
+      )
+      .join('');
+
+    if (!state.chatInitialized) {
+      state.chatInitialized = true;
+      resetChat();
+    }
+  } catch (err) {
+    badge.textContent = 'EduBot Offline';
+    badge.className = 'pill pill-danger';
+    if (!state.chatInitialized) {
+      state.chatInitialized = true;
+      resetChat();
+    }
+  }
+}
+
+async function sendChatMessage(rawText) {
+  const message = String(rawText || '').trim();
+  if (message.length < 2) return;
+
+  const input = $('chatInput');
+  const sendBtn = $('btnSendChat');
+  input.value = '';
+  input.disabled = true;
+  sendBtn.disabled = true;
+
+  appendChatMessage('user', message);
+
+  const typingNode = document.createElement('div');
+  typingNode.className = 'chat-msg assistant';
+  typingNode.innerHTML =
+    '<div class="chat-bubble chat-typing">EduBot sedang menganalisis database buku EduLib...</div>';
+  $('chatMessages').appendChild(typingNode);
+  $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+
+  try {
+    const res = await apiFetch('/chat', {
+      method: 'POST',
+      body: {
+        message,
+        history: state.chatHistory.slice(-6),
+        available_only: $('chatAvailableOnly').checked,
+        limit: 3,
+      },
+    });
+
+    typingNode.remove();
+    const data = res.data;
+    const modeTag =
+      data.mode === 'gemini'
+        ? 'EduBot · Gemini AI'
+        : data.mode === 'openai'
+        ? 'EduBot · OpenAI'
+        : 'EduBot · Smart Katalog AI';
+
+    appendChatMessage('assistant', data.reply, {
+      books: data.recommended_books || [],
+      metaLabel: `${modeTag} (cek ${data.catalog_checked} buku)`,
+    });
+
+    state.chatHistory.push({ role: 'user', content: message });
+    state.chatHistory.push({ role: 'assistant', content: data.reply });
+    if (state.chatHistory.length > 8) {
+      state.chatHistory = state.chatHistory.slice(-8);
+    }
+  } catch (err) {
+    typingNode.remove();
+    appendChatMessage('assistant', `Maaf, terjadi kendala saat memproses permintaan: ${err.message}`);
+    showToast(err.message, true);
+  } finally {
+    input.disabled = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
 }
 
 function bindEvents() {
@@ -357,6 +514,23 @@ function bindEvents() {
     if (borrowId) borrowBook(borrowId);
     if (summaryId) showBookSummary(summaryId);
   });
+
+  $('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendChatMessage($('chatInput').value);
+  });
+
+  $('chatSuggestions').addEventListener('click', (e) => {
+    const promptText = e.target.dataset.suggestion;
+    if (promptText) sendChatMessage(promptText);
+  });
+
+  $('chatMessages').addEventListener('click', (e) => {
+    const borrowId = e.target.dataset.chatBorrow;
+    if (borrowId) borrowBook(borrowId);
+  });
+
+  $('btnResetChat').addEventListener('click', resetChat);
 
   $('loansContainer').addEventListener('click', (e) => {
     const returnId = e.target.dataset.return;

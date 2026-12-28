@@ -500,7 +500,7 @@ describe('Integration: 6 Modul CRUDS, Upload Cover, Transaksi Pinjaman, Ulasan, 
         (sum, ops) => sum + Object.keys(ops).length,
         0
       );
-      expect(opCount).toBe(41);
+      expect(opCount).toBe(43);
 
       const verifyRefs = (node) => {
         if (!node || typeof node !== 'object') return;
