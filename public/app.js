@@ -8,9 +8,16 @@ const state = {
   user: JSON.parse(sessionStorage.getItem('edulib_user') || 'null'),
   page: 1,
   books: [],
+  authors: [],
+  categories: [],
+  coverTargetBookId: null,
   chatHistory: [],
   chatInitialized: false,
 };
+
+function isStaff() {
+  return ['admin', 'pustakawan'].includes(state.user?.role);
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -54,6 +61,20 @@ function saveSession(user, tokens) {
     sessionStorage.removeItem('edulib_user');
   }
   renderUserChip();
+  renderStaffControls();
+  if (state.books.length > 0) loadBooks(state.page);
+}
+
+function renderStaffControls() {
+  const bar = $('staffBookBar');
+  const panel = $('bookEditorPanel');
+  if (!bar) return;
+  if (isStaff()) {
+    bar.classList.remove('hidden');
+  } else {
+    bar.classList.add('hidden');
+    if (panel) panel.classList.add('hidden');
+  }
 }
 
 function renderUserChip() {
@@ -109,16 +130,159 @@ async function checkHealth() {
 async function loadCategories() {
   try {
     const res = await apiFetch('/categories?limit=50');
+    state.categories = res.data || [];
     const select = $('categoryFilter');
     select.innerHTML = '<option value="">Semua Kategori</option>';
-    for (const cat of res.data) {
+    for (const cat of state.categories) {
       const opt = document.createElement('option');
       opt.value = cat.slug;
       opt.textContent = cat.name;
       select.appendChild(opt);
     }
+    renderBookCategoryCheckboxes([]);
   } catch (err) {
     showToast(`Gagal memuat kategori: ${err.message}`, true);
+  }
+}
+
+async function loadAuthors() {
+  try {
+    const res = await apiFetch('/authors?limit=100');
+    state.authors = res.data || [];
+    const sel = $('bookAuthorId');
+    if (!sel) return;
+    sel.innerHTML = state.authors
+      .map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`)
+      .join('');
+  } catch (err) {
+    showToast(`Gagal memuat daftar penulis: ${err.message}`, true);
+  }
+}
+
+function renderBookCategoryCheckboxes(selectedIds = []) {
+  const box = $('bookCategoriesCheckboxes');
+  if (!box) return;
+  const selectedSet = new Set(selectedIds.map(Number));
+  box.innerHTML = state.categories
+    .map(
+      (cat) => `
+      <label>
+        <input type="checkbox" name="book_category_ids" value="${cat.id}" ${selectedSet.has(cat.id) ? 'checked' : ''} />
+        ${escapeHtml(cat.name)}
+      </label>
+    `
+    )
+    .join('');
+}
+
+function openBookEditor(book = null) {
+  const panel = $('bookEditorPanel');
+  $('bookForm').reset();
+
+  if (book) {
+    $('bookEditorTitle').textContent = `Edit Buku #${book.id}`;
+    $('bookEditId').value = String(book.id);
+    $('bookIsbn').value = book.isbn || '';
+    $('bookTitle').value = book.title || '';
+    $('bookAuthorId').value = String(book.author_id || book.author?.id || '');
+    $('bookPublisher').value = book.publisher || '';
+    $('bookYear').value = book.published_year || '';
+    $('bookShelf').value = book.shelf_location || '';
+    $('bookTotalCopies').value = book.total_copies ?? 1;
+    $('bookAvailableCopies').value = book.available_copies ?? 1;
+    renderBookCategoryCheckboxes((book.categories || []).map((c) => c.id));
+  } else {
+    $('bookEditorTitle').textContent = 'Tambah Buku Baru';
+    $('bookEditId').value = '';
+    $('bookTotalCopies').value = 3;
+    $('bookAvailableCopies').value = 3;
+    renderBookCategoryCheckboxes([]);
+  }
+
+  panel.classList.remove('hidden');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeBookEditor() {
+  $('bookEditorPanel').classList.add('hidden');
+  $('bookForm').reset();
+  $('bookEditId').value = '';
+}
+
+async function saveBookForm(e) {
+  e.preventDefault();
+  if (!isStaff()) {
+    showToast('Hanya Admin atau Pustakawan yang dapat mengelola buku.', true);
+    return;
+  }
+
+  const editId = $('bookEditId').value.trim();
+  const checkedCats = [...document.querySelectorAll('input[name="book_category_ids"]:checked')].map(
+    (el) => Number(el.value)
+  );
+
+  const payload = {
+    isbn: $('bookIsbn').value.trim(),
+    title: $('bookTitle').value.trim(),
+    author_id: Number($('bookAuthorId').value),
+    publisher: $('bookPublisher').value.trim() || null,
+    published_year: $('bookYear').value ? Number($('bookYear').value) : null,
+    shelf_location: $('bookShelf').value.trim() || null,
+    total_copies: Number($('bookTotalCopies').value),
+    available_copies: Number($('bookAvailableCopies').value),
+    category_ids: checkedCats,
+  };
+
+  try {
+    if (editId) {
+      await apiFetch(`/books/${editId}`, { method: 'PUT', auth: true, body: payload });
+      showToast(`Buku #${editId} berhasil diperbarui!`);
+    } else {
+      const res = await apiFetch('/books', { method: 'POST', auth: true, body: payload });
+      showToast(`Buku "${res.data.title}" berhasil ditambahkan!`);
+    }
+    closeBookEditor();
+    await loadBooks(editId ? state.page : 1);
+  } catch (err) {
+    const detail = err.payload?.errors?.map((x) => x.message).join('; ');
+    showToast(detail ? `${err.message}: ${detail}` : err.message, true);
+  }
+}
+
+async function deleteBook(bookId) {
+  const target = state.books.find((b) => b.id === Number(bookId));
+  const title = target ? `"${target.title}"` : `#${bookId}`;
+  if (!window.confirm(`Yakin ingin menghapus buku ${title}?`)) return;
+
+  try {
+    await apiFetch(`/books/${bookId}`, { method: 'DELETE', auth: true });
+    showToast(`Buku ${title} berhasil dihapus.`);
+    await loadBooks(state.page);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function uploadBookCoverFile(bookId, file) {
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('cover', file);
+
+  const url = `${API_BASE}/books/${bookId}/cover`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${state.accessToken}` },
+      body: formData,
+    });
+    const payload = await res.json().catch(() => ({ success: false, message: 'Respons bukan JSON' }));
+    appendLog('POST', url, res.status, res.headers.get('X-Gateway'), payload.message);
+    if (!res.ok) throw new Error(payload.message || `HTTP ${res.status}`);
+
+    showToast(`Cover buku #${bookId} berhasil diunggah ke Supabase Storage!`);
+    await loadBooks(state.page);
+  } catch (err) {
+    showToast(err.message, true);
   }
 }
 
@@ -149,15 +313,29 @@ function renderBooks(books, meta) {
     return;
   }
 
+  const staffMode = isStaff();
   grid.innerHTML = books
     .map((book) => {
       const cats = (book.categories || [])
         .map((c) => `<span class="pill pill-info">${escapeHtml(c.name)}</span>`)
         .join('');
       const availClass = book.available_copies > 0 ? 'pill-ok' : 'pill-danger';
+      const coverImg = book.cover_url
+        ? `<img src="${escapeHtml(book.cover_url)}" alt="Cover ${escapeHtml(book.title)}" class="book-cover-thumb" />`
+        : '';
+      const staffBtns = staffMode
+        ? `
+          <div class="tag-row staff-actions">
+            <button class="btn btn-outline btn-xs" data-edit-book="${book.id}">Edit</button>
+            <button class="btn btn-outline btn-xs" data-cover-book="${book.id}">Upload Cover</button>
+            <button class="btn btn-danger btn-xs" data-delete-book="${book.id}">Hapus</button>
+          </div>
+        `
+        : '';
       return `
         <article class="card book-card">
           <div>
+            ${coverImg}
             <h3 class="book-title">${escapeHtml(book.title)}</h3>
             <p class="book-meta">Penulis: <strong>${escapeHtml(book.author?.name || '-')}</strong></p>
             <p class="book-meta">ISBN: ${escapeHtml(book.isbn)} · Tahun: ${escapeHtml(book.published_year || '-')}</p>
@@ -167,13 +345,16 @@ function renderBooks(books, meta) {
               ${cats}
             </div>
           </div>
-          <div class="tag-row">
-            <button class="btn btn-primary btn-xs" data-borrow="${book.id}" ${book.available_copies <= 0 ? 'disabled' : ''}>
-              Pinjam Buku
-            </button>
-            <button class="btn btn-outline btn-xs" data-summary="${book.id}">
-              Ringkasan Rating
-            </button>
+          <div>
+            <div class="tag-row">
+              <button class="btn btn-primary btn-xs" data-borrow="${book.id}" ${book.available_copies <= 0 ? 'disabled' : ''}>
+                Pinjam Buku
+              </button>
+              <button class="btn btn-outline btn-xs" data-summary="${book.id}">
+                Ringkasan Rating
+              </button>
+            </div>
+            ${staffBtns}
           </div>
         </article>
       `;
@@ -511,8 +692,34 @@ function bindEvents() {
   $('booksGrid').addEventListener('click', (e) => {
     const borrowId = e.target.dataset.borrow;
     const summaryId = e.target.dataset.summary;
+    const editId = e.target.dataset.editBook;
+    const coverId = e.target.dataset.coverBook;
+    const deleteId = e.target.dataset.deleteBook;
+
     if (borrowId) borrowBook(borrowId);
     if (summaryId) showBookSummary(summaryId);
+    if (editId) {
+      const book = state.books.find((b) => b.id === Number(editId));
+      if (book) openBookEditor(book);
+    }
+    if (coverId) {
+      state.coverTargetBookId = Number(coverId);
+      const input = $('coverFileInput');
+      input.value = '';
+      input.click();
+    }
+    if (deleteId) deleteBook(deleteId);
+  });
+
+  $('btnOpenAddBook').addEventListener('click', () => openBookEditor(null));
+  $('btnCloseBookEditor').addEventListener('click', closeBookEditor);
+  $('btnCancelBook').addEventListener('click', closeBookEditor);
+  $('bookForm').addEventListener('submit', saveBookForm);
+  $('coverFileInput').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file && state.coverTargetBookId) {
+      uploadBookCoverFile(state.coverTargetBookId, file);
+    }
   });
 
   $('chatForm').addEventListener('submit', (e) => {
@@ -650,7 +857,8 @@ function bindEvents() {
 
 (async function init() {
   renderUserChip();
+  renderStaffControls();
   bindEvents();
   await checkHealth();
-  await Promise.all([loadCategories(), loadBooks(1), loadReviews()]);
+  await Promise.all([loadCategories(), loadAuthors(), loadBooks(1), loadReviews()]);
 })();

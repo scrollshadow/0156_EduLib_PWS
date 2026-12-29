@@ -42,6 +42,68 @@
 
     <!-- TAB 1: KATALOG -->
     <section id="tab-catalog" class="panel active">
+      <!-- Bar khusus Admin & Pustakawan (otomatis tampil sesuai RBAC) -->
+      <div id="staffBookBar" class="card staff-bar hidden">
+        <div>
+          <strong>Mode Pengelola Katalog</strong>
+          <span class="muted" style="margin:0 0 0 8px">Anda login sebagai Staff — dapat menambah, mengubah, mengunggah cover, &amp; menghapus buku.</span>
+        </div>
+        <button id="btnOpenAddBook" type="button" class="btn btn-primary btn-xs">+ Tambah Buku Baru</button>
+      </div>
+
+      <!-- Form Tambah / Edit Buku (Admin & Pustakawan) -->
+      <div id="bookEditorPanel" class="card book-editor hidden">
+        <div class="panel-header">
+          <h3 id="bookEditorTitle">Tambah Buku Baru</h3>
+          <button id="btnCloseBookEditor" type="button" class="btn btn-xs btn-outline">Tutup</button>
+        </div>
+        <form id="bookForm" class="book-form-grid">
+          <input type="hidden" id="bookEditId" />
+          <label>
+            ISBN *
+            <input type="text" id="bookIsbn" required minlength="5" maxlength="20" placeholder="978-602-0156-01-9" />
+          </label>
+          <label>
+            Judul Buku *
+            <input type="text" id="bookTitle" required maxlength="255" placeholder="Judul buku..." />
+          </label>
+          <label>
+            Penulis *
+            <select id="bookAuthorId" required></select>
+          </label>
+          <label>
+            Penerbit
+            <input type="text" id="bookPublisher" maxlength="150" placeholder="Nama penerbit" />
+          </label>
+          <label>
+            Tahun Terbit
+            <input type="number" id="bookYear" min="1000" max="2030" placeholder="2026" />
+          </label>
+          <label>
+            Lokasi Rak
+            <input type="text" id="bookShelf" maxlength="50" placeholder="A-03-01" />
+          </label>
+          <label>
+            Total Eksemplar *
+            <input type="number" id="bookTotalCopies" min="0" value="3" required />
+          </label>
+          <label>
+            Stok Tersedia *
+            <input type="number" id="bookAvailableCopies" min="0" value="3" required />
+          </label>
+          <div class="book-form-full">
+            <span class="form-field-label">Kategori (bisa pilih lebih dari 1 — Relasi M:N)</span>
+            <div id="bookCategoriesCheckboxes" class="category-checks"></div>
+          </div>
+          <div class="book-form-full tag-row">
+            <button id="btnSaveBook" type="submit" class="btn btn-primary">Simpan Buku</button>
+            <button id="btnCancelBook" type="button" class="btn btn-outline">Batal</button>
+          </div>
+        </form>
+      </div>
+
+      <input type="file" id="coverFileInput" accept="image/jpeg,image/png,image/webp" class="hidden" />
+
       <form id="searchForm" class="filter-bar">
         <input type="text" id="searchQuery" placeholder="Cari judul, ISBN, penulis, atau kategori..." />
         <select id="categoryFilter">
